@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLAMAI-TECH | Terminal Operativa Full</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Fira Code', monospace; background-color: #020202; color: #00ff41; overflow-x: hidden; }
+        .neon-border { border: 1px solid #00ff41; box-shadow: 0 0 8px #00ff4133; }
+        .neon-text { text-shadow: 0 0 5px #00ff41; }
+        .card-tech { background: rgba(0, 255, 65, 0.03); border: 1px solid #1a3a1a; transition: all 0.3s ease; }
+        .card-tech:hover { border-color: #00ff41; background: rgba(0, 255, 65, 0.08); transform: translateY(-3px); }
+        .category-btn { border: 1px solid #1a3a1a; color: #008f11; transition: all 0.2s; text-transform: uppercase; font-size: 0.65rem; text-align: left; padding: 8px; }
+        .category-btn.active { border-color: #00ff41; color: #00ff41; background: rgba(0, 255, 65, 0.1); }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #00ff41; }
+    </style>
+</head>
+<body>
+    <div id="app" class="p-4 md:p-10 max-w-7xl mx-auto">
+        
+        <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-12 border-b border-green-900 pb-8">
+            <div>
+                <div class="text-4xl font-bold neon-text tracking-tighter mb-2">> OLAMAI-TECH_</div>
+                <div class="text-[9px] text-green-800 tracking-widest uppercase italic">Conectado a: {{ userEmail }}</div>
+            </div>
+            <div class="neon-border p-3 bg-black min-w-[180px] mt-4 lg:mt-0">
+                <span class="text-[9px] block text-green-800 font-bold uppercase">Dólar Hoy</span>
+                <span class="text-xl font-bold">ARS ${{ dolarHoy }}</span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div class="lg:col-span-1 space-y-2">
+                <h2 class="text-xs font-bold mb-4 text-white uppercase border-l-2 border-green-600 pl-2 tracking-widest">Sistemas</h2>
+                <div class="flex flex-col gap-1 overflow-y-auto max-h-[75vh] pr-2">
+                    <button v-for="cat in categorias" :key="cat" @click="catActive = cat" 
+                            :class="['category-btn', catActive === cat ? 'active' : '']">
+                        {{ cat }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3">
+                <input v-model="search" type="text" placeholder="[ COMANDO_BUSCAR... ]" 
+                       class="w-full bg-black border border-green-900 p-4 outline-none focus:border-green-400 mb-8 uppercase text-xs">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <div v-for="p in filteredProducts" :key="p.nombre" class="card-tech p-5 flex flex-col justify-between">
+                        <div>
+                            <span class="text-[8px] bg-green-900/30 px-2 py-1 text-green-400 font-bold uppercase">{{ p.categoria }}</span>
+                            <h3 class="text-sm font-bold my-4 text-white uppercase leading-tight">{{ p.nombre }}</h3>
+                            <div class="space-y-4 mb-4">
+                                <div>
+                                    <span class="text-[8px] text-green-800 block uppercase font-bold tracking-tighter">Efectivo/Transf (+Ganancia)</span>
+                                    <span class="text-2xl font-bold text-green-400 tracking-tighter">${{ formatPrice(p.usd * dolarHoy * 1.15) }}</span>
+                                </div>
+                            </div>
+                            <div class="bg-black border-l-2 border-green-600 p-3 mb-4">
+                                <span class="text-[8px] text-gray-500 uppercase">Plan Financiero</span>
+                                <div class="flex justify-between items-center mt-1">
+                                    <span class="text-[9px] text-white">3 cuotas de:</span>
+                                    <span class="text-sm font-bold text-white">${{ formatPrice((p.usd * dolarHoy * 1.15 * 1.25) / 3) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="openChat(p, 'COMPRA')" class="flex-1 bg-green-600 text-black font-bold py-2 text-[10px] uppercase hover:bg-white transition">Comprar</button>
+                            <button @click="openChat(p, 'STOCK')" class="px-2 border border-green-600 text-[9px] text-green-600 uppercase hover:bg-green-600 hover:text-black transition">Stock</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="fixed bottom-6 right-6 z-50">
+            <div v-if="chatOpen" class="neon-border bg-[#050505] w-80 h-[500px] flex flex-col mb-4 shadow-2xl">
+                <div class="bg-green-600 p-3 text-black font-bold text-xs flex justify-between items-center uppercase">
+                    <span>Olamai_Ticket_System</span>
+                    <button @click="chatOpen = false">[X]</button>
+                </div>
+                <div class="flex-1 p-5 overflow-y-auto">
+                    <form action="https://formspree.io/f/mzdknzbo" method="POST" class="space-y-4">
+                        <input type="text" name="name" placeholder="NOMBRE_CLIENTE" class="w-full bg-black border border-green-900 p-2 text-xs text-white outline-none focus:border-green-400" required>
+                        <input type="email" name="email" placeholder="EMAIL_CONTACTO" class="w-full bg-black border border-green-900 p-2 text-xs text-white outline-none focus:border-green-400" required>
+                        <textarea name="message" rows="5" v-model="formMessage" class="w-full bg-black border border-green-900 p-2 text-xs text-white outline-none focus:border-green-400" required></textarea>
+                        <button type="submit" class="w-full bg-green-600 text-black font-bold py-3 text-[10px] uppercase hover:bg-white transition">Enviar Consulta</button>
+                    </form>
+                </div>
+            </div>
+            <button @click="chatOpen = !chatOpen" class="w-16 h-16 rounded-full neon-border bg-black neon-text font-bold text-2xl hover:scale-105 transition shadow-lg border-2">?</button>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    dolarHoy: 1430,
+                    search: '',
+                    catActive: 'TODOS',
+                    chatOpen: false,
+                    formMessage: '',
+                    userEmail: 'olamai-tech@tuta.io',
+                    categorias: ['TODOS', 'IPHONE NUEVOS', 'IPHONE TESTER/USADOS', 'MOTOROLA', 'SAMSUNG', 'XIAOMI', 'CONSOLAS', 'PARLANTES', 'FRAGANCIAS', 'TV BOX', 'CARGADORES'],
+                    productos: [
+                        // IPHONE NUEVOS
+                        { nombre: 'IPHONE 13 128GB', usd: 540, categoria: 'IPHONE NUEVOS' },
+                        { nombre: 'IPHONE 14 128GB', usd: 610, categoria: 'IPHONE NUEVOS' },
+                        { nombre: 'IPHONE 15 128GB', usd: 700, categoria: 'IPHONE NUEVOS' },
+                        { nombre: 'IPHONE 16 128GB', usd: 790, categoria: 'IPHONE NUEVOS' },
+                        { nombre: 'IPHONE 17 256GB', usd: 950, categoria: 'IPHONE NUEVOS' },
+                        { nombre: 'IPHONE 17 PRO 256GB', usd: 1350, categoria: 'IPHONE NUEVOS' },
+                        { nombre: 'IPHONE 17 PRO MAX 256GB', usd: 1470, categoria: 'IPHONE NUEVOS' },
+
+                        // IPHONE TESTER/USADOS
+                        { nombre: 'IPHONE 11 128GB 67% BAT', usd: 250, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 12 128GB', usd: 300, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 13 128GB', usd: 360, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 13 PRO 128GB', usd: 450, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 14 PRO 128GB', usd: 500, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 14 PRO MAX 128GB', usd: 590, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 15 PRO MAX 256GB', usd: 680, categoria: 'IPHONE TESTER/USADOS' },
+                        { nombre: 'IPHONE 16 PRO MAX 256GB', usd: 900, categoria: 'IPHONE TESTER/USADOS' },
+
+                        // MOTOROLA
+                        { nombre: 'MOTO G05 128/4GB', usd: 135, categoria: 'MOTOROLA' },
+                        { nombre: 'MOTO G06 128/4GB', usd: 145, categoria: 'MOTOROLA' },
+                        { nombre: 'MOTO G15 256/4GB', usd: 155, categoria: 'MOTOROLA' },
+                        { nombre: 'MOTO G35 5G 256/8GB', usd: 200, categoria: 'MOTOROLA' },
+                        { nombre: 'MOTO G86 5G 256/8GB', usd: 265, categoria: 'MOTOROLA' },
+                        { nombre: 'EDGE 50 FUSION 256/8GB', usd: 270, categoria: 'MOTOROLA' },
+                        { nombre: 'EDGE 50 512/12GB', usd: 350, categoria: 'MOTOROLA' },
+                        { nombre: 'EDGE 60 PRO 5G 512/12GB', usd: 540, categoria: 'MOTOROLA' },
+
+                        // SAMSUNG
+                        { nombre: 'SAMSUNG A07 128/4GB', usd: 145, categoria: 'SAMSUNG' },
+                        { nombre: 'SAMSUNG A17 256/8GB', usd: 245, categoria: 'SAMSUNG' },
+                        { nombre: 'SAMSUNG A56 5G 256/8GB', usd: 420, categoria: 'SAMSUNG' },
+                        { nombre: 'SAMSUNG S25 ULTRA 512/12GB', usd: 1090, categoria: 'SAMSUNG' },
+                        { nombre: 'SAMSUNG S26 ULTRA 512/12GB', usd: 1380, categoria: 'SAMSUNG' },
+                        { nombre: 'SAMSUNG Z FLIP 7 512/12GB', usd: 1070, categoria: 'SAMSUNG' },
+
+                        // XIAOMI
+                        { nombre: 'XIAOMI 15T PRO 512/12GB', usd: 900, categoria: 'XIAOMI' },
+                        { nombre: 'POCO F8 ULTRA 512/16GB', usd: 990, categoria: 'XIAOMI' },
+                        { nombre: 'NOTE 15 PRO PLUS 512/12GB', usd: 500, categoria: 'XIAOMI' },
+
+                        // CONSOLAS
+                        { nombre: 'JOYSTICK PS5', usd: 95, categoria: 'CONSOLAS' },
+                        { nombre: 'PS5 SLIM 825GB DIGITAL', usd: 570, categoria: 'CONSOLAS' },
+                        { nombre: 'PS5 SLIM 1TB CON LECTORA', usd: 640, categoria: 'CONSOLAS' },
+
+                        // PARLANTES
+                        { nombre: 'HISENSE SOUNDBAR A620 240W', usd: 120, categoria: 'PARLANTES' },
+                        { nombre: 'JBL GO 4', usd: 50, categoria: 'PARLANTES' },
+                        { nombre: 'JBL PARTYBOX 310', usd: 580, categoria: 'PARLANTES' },
+                        { nombre: 'JBL SB180 CINEMA 2.1', usd: 240, categoria: 'PARLANTES' },
+                        { nombre: 'XIAOMI SOUND POCKET', usd: 35, categoria: 'PARLANTES' },
+                        { nombre: 'XIAOMI SOUNDBAR 2.0 26W', usd: 120, categoria: 'PARLANTES' },
+
+                        // FRAGANCIAS
+                        { nombre: 'AL WATANIAH BAREEQ AL DHAHAB 100ML', usd: 35, categoria: 'FRAGANCIAS' },
+                        { nombre: 'ARMAF CLUB DE NUIT OUD 100ML', usd: 80, categoria: 'FRAGANCIAS' },
+                        { nombre: 'ARMAF ODYSSEY WILD ONE GOLD', usd: 40, categoria: 'FRAGANCIAS' },
+                        { nombre: 'LATTAFA ARTISAN ETHNIQUE 100ML', usd: 40, categoria: 'FRAGANCIAS' },
+                        { nombre: 'LATTAFA ISHQ AL SHUYUKH GOLD', usd: 45, categoria: 'FRAGANCIAS' },
+                        { nombre: 'LATTAFA RAED LUXE GOLD 100ML', usd: 35, categoria: 'FRAGANCIAS' },
+                        { nombre: 'LATTAFA SHEIKH SUPREME 100ML', usd: 35, categoria: 'FRAGANCIAS' },
+
+                        // TV BOX
+                        { nombre: 'MXQ PRO GO 8K MAGIS', usd: 50, categoria: 'TV BOX' },
+                        { nombre: 'XIAOMI MI TV STICK MDZ24AA', usd: 60, categoria: 'TV BOX' },
+
+                        // CARGADORES
+                        { nombre: 'APPLE ALTERNATIVO 20W + CABLE', usd: 20, categoria: 'CARGADORES' },
+                        { nombre: 'APPLE ORIGINAL 20W + CABLE', usd: 45, categoria: 'CARGADORES' },
+                        { nombre: 'MOTOROLA ORIGINAL 20W', usd: 20, categoria: 'CARGADORES' },
+                        { nombre: 'MOTOROLA ORIGINAL 68W', usd: 30, categoria: 'CARGADORES' },
+                        { nombre: 'MOTOROLA ORIGINAL 125W', usd: 40, categoria: 'CARGADORES' },
+                        { nombre: 'SAMSUNG ORIGINAL 25W', usd: 20, categoria: 'CARGADORES' },
+                        { nombre: 'SAMSUNG ORIGINAL 45W', usd: 40, categoria: 'CARGADORES' },
+                        { nombre: 'XIAOMI 5V-2A', usd: 10, categoria: 'CARGADORES' },
+                        { nombre: 'XIAOMI USB-C 20W', usd: 20, categoria: 'CARGADORES' },
+                        { nombre: 'XIAOMI 33W + CABLE', usd: 25, categoria: 'CARGADORES' },
+                        { nombre: 'XIAOMI 120W + CABLE', usd: 55, categoria: 'CARGADORES' }
+                    ]
+                }
+            },
+            computed: {
+                filteredProducts() {
+                    return this.productos.filter(p => {
+                        const s = this.search.toLowerCase();
+                        const mSearch = p.nombre.toLowerCase().includes(s);
+                        const mCat = this.catActive === 'TODOS' || p.categoria === this.catActive;
+                        return mSearch && mCat;
+                    });
+                }
+            },
+            methods: {
+                formatPrice(v) { return Math.round(v).toLocaleString('es-AR'); },
+                openChat(p, type) {
+                    this.chatOpen = true;
+                    this.formMessage = `SOLICITO: ${p.nombre} \nMOTIVO: ${type === 'COMPRA' ? 'COMPRA DIRECTA' : 'CONSULTAR STOCK'}`;
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
